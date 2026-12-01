@@ -43,19 +43,19 @@ export interface TotalResult {
   totalMismatch?: { statedTotal: string; sumOfItems: string };
 }
 
-/** Prefers the printed total; falls back to the item sum when it is blank or zero. */
+/** Prefers the printed total; falls back to the item sum when it is blank, unparseable or not positive. */
 export function resolveTotal(itemAmounts: string[], statedTotal: string | null): TotalResult {
   const sum = itemAmounts.reduce((acc, a) => acc.plus(parseAmount(a)), new Decimal(0));
   // Invoices like "Balance Due $ -" may come back as "-" or "" instead of null.
-  const printed = statedTotal === null || /^-?$/.test(statedTotal.trim()) ? null : statedTotal;
-  const stated = printed === null ? null : parseAmount(printed);
+  const printed = statedTotal?.trim() ?? '';
+  const stated = PLAIN_DECIMAL.test(printed) ? new Decimal(printed) : null;
 
   if (stated === null || stated.lte(0)) {
     return { total: formatSum(sum), totalSource: 'computed' };
   }
-  const result: TotalResult = { total: printed!, totalSource: 'stated' };
+  const result: TotalResult = { total: printed, totalSource: 'stated' };
   if (stated.minus(sum).abs().gt(0.01)) {
-    result.totalMismatch = { statedTotal: printed!, sumOfItems: formatSum(sum) };
+    result.totalMismatch = { statedTotal: printed, sumOfItems: formatSum(sum) };
   }
   return result;
 }

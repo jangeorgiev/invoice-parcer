@@ -17,8 +17,9 @@ function toAppError(err: unknown): AppError {
   if (err instanceof AppError) return err;
   // @koa/multer doesn't re-export MulterError, so match it by shape.
   const multerErr = err as { name?: string; code?: string };
-  if (multerErr?.name === 'MulterError' && multerErr.code === 'LIMIT_FILE_SIZE') {
-    return new AppError('FILE_TOO_LARGE', 'The file is larger than 10 MB.');
+  if (multerErr?.name === 'MulterError') {
+    if (multerErr.code === 'LIMIT_FILE_SIZE') return new AppError('FILE_TOO_LARGE', 'The file is larger than 10 MB.');
+    return new AppError('NO_FILE', "Upload exactly one PDF in the 'file' field.");
   }
   console.error('Unexpected error:', err);
   return new AppError('INTERNAL', 'Something went wrong while parsing the invoice.');

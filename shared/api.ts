@@ -35,6 +35,7 @@ export type ErrorCode =
   | 'CURRENCY_UNSUPPORTED'
   | 'AI_UNAVAILABLE'
   | 'RATES_UNAVAILABLE'
+  | 'FORBIDDEN_ORIGIN'
   | 'INTERNAL';
 
 export interface ErrorResponse {

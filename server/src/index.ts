@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import Anthropic from '@anthropic-ai/sdk';
 import dotenv from 'dotenv';
 import { createApp } from './app';
-import { resolveModel } from './config';
+import { resolveListen, resolveModel } from './config';
 import { createInvoiceExtractor } from './services/extraction/extractInvoice';
 import { createRatesService } from './services/rates';
 
@@ -24,5 +24,5 @@ const app = createApp({
   webDist: existsSync(webDist) ? webDist : undefined,
 });
 
-const port = Number(process.env.PORT ?? 3000);
-app.listen(port, () => console.log(`Invoice parser listening on http://localhost:${port}`));
+const { host, port } = resolveListen(process.env);
+app.listen(port, host, () => console.log(`Invoice parser listening on http://${host}:${port}`));

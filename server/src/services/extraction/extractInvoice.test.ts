@@ -86,9 +86,66 @@ describe('createInvoiceExtractor', () => {
     await expect(extractorWith(parse)(pdf)).rejects.toMatchObject({ code: 'UNREADABLE_PDF' });
   });
 
+  it('does not treat a bad request that merely mentions a page as a page limit', async () => {
+    const err = new Anthropic.BadRequestError(400, undefined, 'Could not read page 1 of the document', headers);
+    const parse = vi.fn().mockRejectedValue(err);
+    await expect(extractorWith(parse)(pdf)).rejects.toMatchObject({ code: 'UNREADABLE_PDF' });
+  });
+
+  it('tells the operator to check the model name when it is not found', async () => {
+    const err = new Anthropic.NotFoundError(404, undefined, 'model: claude-nope', headers);
+    const parse = vi.fn().mockRejectedValue(err);
+    await expect(extractorWith(parse)(pdf)).rejects.toMatchObject({
+      code: 'AI_UNAVAILABLE',
+      message: expect.stringContaining('ANTHROPIC_MODEL'),
+    });
+  });
+
   it('rethrows unknown errors unchanged', async () => {
     const err = new Error('bug');
     const parse = vi.fn().mockRejectedValue(err);
     await expect(extractorWith(parse)(pdf)).rejects.toBe(err);
+  });
+});
+
+// The real SDK client, so its own parse failures surface the way they do in production.
+function realClientReplying(text: string, stopReason: string) {
+  const fetch = async () =>
+    new Response(
+      JSON.stringify({
+        id: 'msg_test',
+        type: 'message',
+        role: 'assistant',
+        model: 'test-model',
+        content: [{ type: 'text', text }],
+        stop_reason: stopReason,
+        stop_sequence: null,
+        usage: { input_tokens: 1, output_tokens: 1 },
+      }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    );
+  const client = new Anthropic({ apiKey: 'test', fetch, maxRetries: 0 });
+  return createInvoiceExtractor({ client, model: 'test-model' });
+}
+
+describe('createInvoiceExtractor with the real SDK client', () => {
+  it('maps truncated JSON to UNREADABLE_PDF', async () => {
+    const extract = realClientReplying('{"isInvoice": true, "curr', 'max_tokens');
+    await expect(extract(pdf)).rejects.toMatchObject({ code: 'UNREADABLE_PDF' });
+  });
+
+  it('maps a plain-text refusal to UNREADABLE_PDF', async () => {
+    const extract = realClientReplying('I cannot help with that.', 'refusal');
+    await expect(extract(pdf)).rejects.toMatchObject({ code: 'UNREADABLE_PDF' });
+  });
+
+  it('maps JSON that misses the schema to UNREADABLE_PDF', async () => {
+    const extract = realClientReplying('{"isInvoice": "maybe"}', 'end_turn');
+    await expect(extract(pdf)).rejects.toMatchObject({ code: 'UNREADABLE_PDF' });
+  });
+
+  it('returns a valid extraction', async () => {
+    const extract = realClientReplying(JSON.stringify(extraction), 'end_turn');
+    await expect(extract(pdf)).resolves.toEqual(extraction);
   });
 });

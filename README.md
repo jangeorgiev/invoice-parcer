@@ -17,9 +17,14 @@ cp .env.example .env.local
 # put your key in .env.local:
 # ANTHROPIC_API_KEY=sk-...
 # ANTHROPIC_MODEL=            (optional, defaults to claude-sonnet-5-5)
+# HOST= and PORT=             (optional, default 127.0.0.1 and 3000)
 ```
 
 `.env.local` is git-ignored and is the only place the key lives.
+
+The server only listens on localhost and refuses `POST /api/parse` from pages on other origins,
+so no other machine or website can spend the API key. Docker publishes the port on
+127.0.0.1 only.
 
 ## Run
 
@@ -116,11 +121,13 @@ Built with **Claude Code** using the Superpowers skills, in this order:
 4. **Test-driven build** (`executing-plans` + `test-driven-development`): each step wrote a
    failing test first, then the code, one small commit per task. Deviations from the plan were
    logged with a reason.
-5. **Review**: a fresh-context code review of the whole branch at the end.
+5. **Review**: a fresh-context code review and a security review of the whole branch, with the
+   findings fixed test-first.
 
 How the output was validated:
 
-- 69 server and 14 web unit/route tests, with the model and the rates API stubbed.
+- 92 server and 14 web unit/route tests, with the model and the rates API stubbed (some extractor
+  tests run the real SDK client against a fake HTTP response).
 - One real-key pass over the 4 samples, through curl and through the UI in a browser. That run
   found a real bug the tests had baked in (a computed total shown as `642` instead of `642.00`),
   fixed test-first.

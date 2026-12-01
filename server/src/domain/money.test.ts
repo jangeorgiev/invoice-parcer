@@ -50,6 +50,18 @@ describe('resolveTotal', () => {
     expect(resolveTotal(['600', '42'], blank)).toEqual({ total: '642.00', totalSource: 'computed' });
   });
 
+  it('trims whitespace around the printed total', () => {
+    expect(resolveTotal(['10', '15'], ' 25.00 ')).toEqual({ total: '25.00', totalSource: 'stated' });
+  });
+
+  it.each(['1,234.00', '$25', 'n/a'])('falls back to the item sum for an unparseable printed total %j', (value) => {
+    expect(resolveTotal(['10', '15'], value)).toEqual({ total: '25.00', totalSource: 'computed' });
+  });
+
+  it('still rejects an unparseable line item', () => {
+    expect(() => resolveTotal(['10', '$15'], '25.00')).toThrow(expect.objectContaining({ code: 'UNREADABLE_PDF' }));
+  });
+
   it('uses the printed total when it matches the items', () => {
     expect(resolveTotal(['10', '15'], '25.00')).toEqual({ total: '25.00', totalSource: 'stated' });
   });

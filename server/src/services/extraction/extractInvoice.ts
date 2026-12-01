@@ -71,10 +71,20 @@ function mapApiError(err: unknown): unknown {
   }
   if (err instanceof Anthropic.BadRequestError) {
     console.error('Anthropic rejected the PDF:', err.message);
-    if (/page/i.test(err.message)) {
+    if (/\d+\s*(PDF )?pages/i.test(err.message)) {
       return new AppError('PDF_TOO_MANY_PAGES', 'The PDF has too many pages (the limit is 100).');
     }
     return new AppError('UNREADABLE_PDF', 'The PDF could not be read. It may be corrupted or password-protected.');
+  }
+  if (err instanceof Anthropic.NotFoundError) {
+    console.error('Anthropic model not found:', err.message);
+    return new AppError('AI_UNAVAILABLE', 'The AI model was not found. Check ANTHROPIC_MODEL on the server.');
+  }
+  // The SDK throws a bare AnthropicError when the reply isn't valid JSON for the schema.
+  // Must come after the APIError checks, since those subclass AnthropicError.
+  if (err instanceof Anthropic.AnthropicError && !(err instanceof Anthropic.APIError)) {
+    console.error('Model reply did not match the schema:', err.message);
+    return new AppError('UNREADABLE_PDF', UNREADABLE);
   }
   return err;
 }

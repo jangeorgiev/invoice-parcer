@@ -77,6 +77,41 @@ describe('POST /api/parse', () => {
   });
 
   it.each([
+    ['an extra text field', (req: request.Test) => req.field('note', 'hi').attach('file', pdf, 'invoice.pdf')],
+    ['a second file', (req: request.Test) => req.attach('file', pdf, 'a.pdf').attach('file', pdf, 'b.pdf')],
+    ['a wrong field name', (req: request.Test) => req.attach('document', pdf, 'invoice.pdf')],
+  ])('rejects %s with 400', async (_label, build) => {
+    const res = await build(request(appWith()).post('/api/parse'));
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('NO_FILE');
+  });
+
+  it.each(['http://localhost:5173', 'http://127.0.0.1:3000', 'http://[::1]:3000'])(
+    'accepts a local Origin %s',
+    async (origin) => {
+      const res = await upload(appWith()).set('Origin', origin);
+      expect(res.status).toBe(200);
+    },
+  );
+
+  it.each(['https://evil.example', 'http://localhost.evil.example', 'null'])(
+    'refuses a foreign Origin %s with 403',
+    async (origin) => {
+      let called = false;
+      const app = appWith({
+        extractInvoice: async () => {
+          called = true;
+          return extraction('EUR');
+        },
+      });
+      const res = await upload(app).set('Origin', origin);
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('FORBIDDEN_ORIGIN');
+      expect(called).toBe(false);
+    },
+  );
+
+  it.each([
     ['AI_UNAVAILABLE', 502],
     ['NOT_AN_INVOICE', 422],
   ] as const)('passes extractor %s through as %i', async (code, status) => {
