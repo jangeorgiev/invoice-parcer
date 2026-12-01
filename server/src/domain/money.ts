@@ -46,14 +46,16 @@ export interface TotalResult {
 /** Prefers the printed total; falls back to the item sum when it is blank or zero. */
 export function resolveTotal(itemAmounts: string[], statedTotal: string | null): TotalResult {
   const sum = itemAmounts.reduce((acc, a) => acc.plus(parseAmount(a)), new Decimal(0));
-  const stated = statedTotal === null ? null : parseAmount(statedTotal);
+  // Invoices like "Balance Due $ -" may come back as "-" or "" instead of null.
+  const printed = statedTotal === null || /^-?$/.test(statedTotal.trim()) ? null : statedTotal;
+  const stated = printed === null ? null : parseAmount(printed);
 
   if (stated === null || stated.lte(0)) {
     return { total: formatSum(sum), totalSource: 'computed' };
   }
-  const result: TotalResult = { total: statedTotal!, totalSource: 'stated' };
+  const result: TotalResult = { total: printed!, totalSource: 'stated' };
   if (stated.minus(sum).abs().gt(0.01)) {
-    result.totalMismatch = { statedTotal: statedTotal!, sumOfItems: formatSum(sum) };
+    result.totalMismatch = { statedTotal: printed!, sumOfItems: formatSum(sum) };
   }
   return result;
 }

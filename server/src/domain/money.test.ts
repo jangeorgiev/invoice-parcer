@@ -46,6 +46,10 @@ describe('resolveTotal', () => {
     expect(resolveTotal(['600', '42'], '0.00')).toEqual({ total: '642.00', totalSource: 'computed' });
   });
 
+  it.each(['', ' ', '-', ' - '])('treats a blank printed total %j as missing', (blank) => {
+    expect(resolveTotal(['600', '42'], blank)).toEqual({ total: '642.00', totalSource: 'computed' });
+  });
+
   it('uses the printed total when it matches the items', () => {
     expect(resolveTotal(['10', '15'], '25.00')).toEqual({ total: '25.00', totalSource: 'stated' });
   });

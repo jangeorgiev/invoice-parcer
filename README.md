@@ -120,7 +120,7 @@ Built with **Claude Code** using the Superpowers skills, in this order:
 
 How the output was validated:
 
-- 61 server and 14 web unit/route tests, with the model and the rates API stubbed.
+- 69 server and 14 web unit/route tests, with the model and the rates API stubbed.
 - One real-key pass over the 4 samples, through curl and through the UI in a browser. That run
   found a real bug the tests had baked in (a computed total shown as `642` instead of `642.00`),
   fixed test-first.
