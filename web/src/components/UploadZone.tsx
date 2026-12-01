@@ -48,7 +48,7 @@ export function UploadZone({ busy, fileName, onFile }: Props) {
         </p>
       ) : (
         <p>
-          <strong>Drop an invoice PDF here</strong> or click to browse
+          <strong>Drop an invoice PDF here</strong> or click to browse (max 10 MB)
         </p>
       )}
       {fileName && <p className="file-name">{fileName}</p>}

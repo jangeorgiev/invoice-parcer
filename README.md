@@ -35,6 +35,17 @@ docker compose up --build
 # open http://localhost:3000
 ```
 
+Behind a VPN with a smaller MTU than Docker's 1500, outbound HTTPS from the container can stall
+for a few seconds per connection. If parses fail with a rates or AI error, set the network MTU to
+match the VPN in `docker-compose.yml`:
+
+```yaml
+networks:
+  default:
+    driver_opts:
+      com.docker.network.driver.mtu: 1376 # your VPN interface's MTU
+```
+
 **Dev mode** (hot reload, Vite on 5173 proxies `/api` to Koa on 3000):
 
 ```bash

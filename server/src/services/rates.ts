@@ -28,7 +28,7 @@ export function createRatesService(
 
     let body: { date?: string; rates?: Record<string, number> };
     try {
-      const res = await fetchFn(url, { signal: AbortSignal.timeout(5000) });
+      const res = await fetchFn(url, { signal: AbortSignal.timeout(10_000) });
       if (!res.ok) throw new Error(`Frankfurter responded ${res.status}`);
       body = await res.json();
     } catch (err) {
