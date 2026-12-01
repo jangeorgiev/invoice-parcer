@@ -54,7 +54,7 @@ export function ResultsTable({ result }: { result: ParseResponse }) {
       </table>
 
       {result.totalSource === 'computed' && (
-        <p className="note">Total computed from line items; the invoice's printed total is blank.</p>
+        <p className="note">Total computed from line items; the invoice has no usable printed total.</p>
       )}
       {result.totalMismatch && (
         <p className="warning">

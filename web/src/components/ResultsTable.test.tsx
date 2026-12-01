@@ -38,6 +38,6 @@ describe('ResultsTable', () => {
 
   it('explains a computed total', () => {
     render(<ResultsTable result={result} />)
-    expect(screen.getByText(/Total computed from line items/)).toBeInTheDocument()
+    expect(screen.getByText(/no usable printed total/)).toBeInTheDocument()
   })
 })
