@@ -39,11 +39,11 @@ describe('parseAmount', () => {
 
 describe('resolveTotal', () => {
   it('computes the total from items when the printed total is missing', () => {
-    expect(resolveTotal(['600', '42'], null)).toEqual({ total: '642', totalSource: 'computed' });
+    expect(resolveTotal(['600', '42'], null)).toEqual({ total: '642.00', totalSource: 'computed' });
   });
 
   it('computes the total from items when the printed total is zero', () => {
-    expect(resolveTotal(['600', '42'], '0.00')).toEqual({ total: '642', totalSource: 'computed' });
+    expect(resolveTotal(['600', '42'], '0.00')).toEqual({ total: '642.00', totalSource: 'computed' });
   });
 
   it('uses the printed total when it matches the items', () => {
@@ -54,11 +54,11 @@ describe('resolveTotal', () => {
     expect(resolveTotal(['10', '15'], '30.00')).toEqual({
       total: '30.00',
       totalSource: 'stated',
-      totalMismatch: { statedTotal: '30.00', sumOfItems: '25' },
+      totalMismatch: { statedTotal: '30.00', sumOfItems: '25.00' },
     });
   });
 
   it('keeps negative items in the computed total', () => {
-    expect(resolveTotal(['20', '-5'], null)).toEqual({ total: '15', totalSource: 'computed' });
+    expect(resolveTotal(['20', '-5'], null)).toEqual({ total: '15.00', totalSource: 'computed' });
   });
 });

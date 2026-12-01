@@ -44,11 +44,11 @@ export function resolveTotal(itemAmounts: string[], statedTotal: string | null):
   const stated = statedTotal === null ? null : parseAmount(statedTotal);
 
   if (stated === null || stated.lte(0)) {
-    return { total: sum.toString(), totalSource: 'computed' };
+    return { total: sum.toFixed(2), totalSource: 'computed' };
   }
   const result: TotalResult = { total: statedTotal!, totalSource: 'stated' };
   if (stated.minus(sum).abs().gt(0.01)) {
-    result.totalMismatch = { statedTotal: statedTotal!, sumOfItems: sum.toString() };
+    result.totalMismatch = { statedTotal: statedTotal!, sumOfItems: sum.toFixed(2) };
   }
   return result;
 }
