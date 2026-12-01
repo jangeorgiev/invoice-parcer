@@ -32,6 +32,11 @@ export function toMoney(
   return money;
 }
 
+/** At least 2 dp for display, but never drops extracted sub-cent digits. */
+function formatSum(sum: Decimal): string {
+  return sum.toFixed(Math.max(2, sum.decimalPlaces()));
+}
+
 export interface TotalResult {
   total: string;
   totalSource: 'stated' | 'computed';
@@ -44,11 +49,11 @@ export function resolveTotal(itemAmounts: string[], statedTotal: string | null):
   const stated = statedTotal === null ? null : parseAmount(statedTotal);
 
   if (stated === null || stated.lte(0)) {
-    return { total: sum.toFixed(2), totalSource: 'computed' };
+    return { total: formatSum(sum), totalSource: 'computed' };
   }
   const result: TotalResult = { total: statedTotal!, totalSource: 'stated' };
   if (stated.minus(sum).abs().gt(0.01)) {
-    result.totalMismatch = { statedTotal: statedTotal!, sumOfItems: sum.toFixed(2) };
+    result.totalMismatch = { statedTotal: statedTotal!, sumOfItems: formatSum(sum) };
   }
   return result;
 }

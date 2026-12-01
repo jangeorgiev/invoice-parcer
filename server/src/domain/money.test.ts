@@ -58,6 +58,10 @@ describe('resolveTotal', () => {
     });
   });
 
+  it('keeps sub-cent precision in the computed total', () => {
+    expect(resolveTotal(['0.00325', '0.001'], null)).toEqual({ total: '0.00425', totalSource: 'computed' });
+  });
+
   it('keeps negative items in the computed total', () => {
     expect(resolveTotal(['20', '-5'], null)).toEqual({ total: '15.00', totalSource: 'computed' });
   });
