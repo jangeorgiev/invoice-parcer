@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { parseAmount, resolveTotal, toMoney } from './money';
+
+describe('toMoney', () => {
+  it('keeps the source amount exactly and converts the others to 2 dp', () => {
+    expect(toMoney('19572.00', 'EUR', { USD: 1.05, GBP: 0.85 })).toEqual({
+      EUR: '19572.00',
+      USD: '20550.60',
+      GBP: '16636.20',
+    });
+  });
+
+  it('never rounds the source amount', () => {
+    const money = toMoney('0.00325', 'USD', { EUR: 0.9, GBP: 0.8 });
+    expect(money.USD).toBe('0.00325');
+    expect(money.EUR).toBe('0.00');
+  });
+
+  it('rounds half-up', () => {
+    expect(toMoney('1.005', 'USD', { EUR: 1, GBP: 1 }).EUR).toBe('1.01');
+  });
+
+  it('keeps the sign of negative amounts', () => {
+    expect(toMoney('-10.50', 'USD', { EUR: 0.9, GBP: 0.8 }).EUR).toBe('-9.45');
+  });
+});
+
+describe('parseAmount', () => {
+  it.each(['1,234.56', '$5', '', '1.2.3', 'abc'])('rejects %j as unreadable', (value) => {
+    expect(() => parseAmount(value)).toThrow(
+      expect.objectContaining({ code: 'UNREADABLE_PDF' }),
+    );
+  });
+
+  it('accepts plain decimals', () => {
+    expect(parseAmount('-12.50').toString()).toBe('-12.5');
+  });
+});
+
+describe('resolveTotal', () => {
+  it('computes the total from items when the printed total is missing', () => {
+    expect(resolveTotal(['600', '42'], null)).toEqual({ total: '642', totalSource: 'computed' });
+  });
+
+  it('computes the total from items when the printed total is zero', () => {
+    expect(resolveTotal(['600', '42'], '0.00')).toEqual({ total: '642', totalSource: 'computed' });
+  });
+
+  it('uses the printed total when it matches the items', () => {
+    expect(resolveTotal(['10', '15'], '25.00')).toEqual({ total: '25.00', totalSource: 'stated' });
+  });
+
+  it('flags a printed total that differs from the items', () => {
+    expect(resolveTotal(['10', '15'], '30.00')).toEqual({
+      total: '30.00',
+      totalSource: 'stated',
+      totalMismatch: { statedTotal: '30.00', sumOfItems: '25' },
+    });
+  });
+
+  it('keeps negative items in the computed total', () => {
+    expect(resolveTotal(['20', '-5'], null)).toEqual({ total: '15', totalSource: 'computed' });
+  });
+});

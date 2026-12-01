@@ -1,0 +1,54 @@
+import Decimal from 'decimal.js';
+import { CURRENCIES, type Currency, type Money } from '../../../shared/api';
+import { AppError } from '../errors';
+
+const PLAIN_DECIMAL = /^-?\d+(\.\d+)?$/;
+
+/** Parses a model-extracted amount; anything but a plain decimal means the read was unreliable. */
+export function parseAmount(value: string): Decimal {
+  if (!PLAIN_DECIMAL.test(value)) {
+    throw new AppError('UNREADABLE_PDF', 'The invoice amounts could not be read reliably.');
+  }
+  return new Decimal(value);
+}
+
+/** Source amount kept exactly as extracted; other currencies converted and rounded half-up to 2 dp. */
+export function toMoney(
+  amount: string,
+  source: Currency,
+  rates: Partial<Record<Currency, number>>,
+): Money {
+  const value = parseAmount(amount);
+  const money = {} as Money;
+  for (const currency of CURRENCIES) {
+    if (currency === source) {
+      money[currency] = amount;
+      continue;
+    }
+    const rate = rates[currency];
+    if (rate === undefined) throw new Error(`Missing ${source}->${currency} rate`);
+    money[currency] = value.times(rate).toFixed(2, Decimal.ROUND_HALF_UP);
+  }
+  return money;
+}
+
+export interface TotalResult {
+  total: string;
+  totalSource: 'stated' | 'computed';
+  totalMismatch?: { statedTotal: string; sumOfItems: string };
+}
+
+/** Prefers the printed total; falls back to the item sum when it is blank or zero. */
+export function resolveTotal(itemAmounts: string[], statedTotal: string | null): TotalResult {
+  const sum = itemAmounts.reduce((acc, a) => acc.plus(parseAmount(a)), new Decimal(0));
+  const stated = statedTotal === null ? null : parseAmount(statedTotal);
+
+  if (stated === null || stated.lte(0)) {
+    return { total: sum.toString(), totalSource: 'computed' };
+  }
+  const result: TotalResult = { total: statedTotal!, totalSource: 'stated' };
+  if (stated.minus(sum).abs().gt(0.01)) {
+    result.totalMismatch = { statedTotal: statedTotal!, sumOfItems: sum.toString() };
+  }
+  return result;
+}
